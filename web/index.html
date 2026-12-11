@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetPulse Map</title>
+<link rel="stylesheet" href="style.css?v=20">
+</head>
+<body>
+<div id="stage">
+  <canvas id="map"></canvas>
+  <canvas id="markers"></canvas>
+  <canvas id="packets"></canvas>
+</div>
+
+<nav id="bookmark-bar" aria-label="Bookmark shortcuts"></nav>
+
+<div id="speed-meter" aria-label="Network speed">
+  <div class="rate down"><span class="arw">&darr;</span><span class="lbl">DOWNLOAD</span><span id="rx" class="val">0 KB/s</span></div>
+  <div class="rate up"><span class="arw">&uarr;</span><span class="lbl">UPLOAD</span><span id="tx" class="val">0 KB/s</span><i id="link" class="dot" title="WebSocket link"></i></div>
+</div>
+
+<section id="destinations" aria-label="Top packet destinations">
+  <div class="dest-head"><span id="dest-title">COUNTRY LIST</span><b id="dest-badge">LIVE</b></div>
+  <ol id="dest-list"></ol>
+</section>
+
+<canvas id="speed-graph" aria-label="Download and upload speed history"></canvas>
+<div id="signature" aria-label="Bottom text">LUBAN MAHFUZ</div>
+
+<script src="app.js?v=21"></script>
+</body>
+</html>

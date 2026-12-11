@@ -1,0 +1,20 @@
+{
+  "side": {
+    "type": "dropdown",
+    "text": "Overlay side",
+    "value": 0,
+    "items": ["Left", "Right"]
+  },
+  "hud": {
+    "type": "dropdown",
+    "text": "Overlay",
+    "value": 0,
+    "items": ["Full", "Compact", "Off"]
+  },
+  "brightness": {
+    "type": "dropdown",
+    "text": "Brightness",
+    "value": 0,
+    "items": ["Normal", "Low", "High"]
+  }
+}

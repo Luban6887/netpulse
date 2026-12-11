@@ -1,0 +1,10 @@
+{
+  "AppVersion": "1.0.0.0",
+  "Title": "NetPulse Map",
+  "Desc": "Live network connections on a dark-green world map with a telemetry HUD: real-time speed and the top 5 internet-using apps. Requires netpulse.exe to be running.",
+  "Author": "NetPulse",
+  "License": "MIT",
+  "Type": "web",
+  "FileName": "index.html",
+  "Arguments": ""
+}

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NetPulse Map</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #020B06; overflow: hidden; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: none; }
+  #msg { position: fixed; inset: 0; display: grid; place-items: center; text-align: center;
+         color: #6EE7B7; font: 14px/1.6 ui-monospace, Consolas, monospace; padding: 24px; }
+</style>
+</head>
+<body>
+<div id="msg">Waiting for NetPulse Map...<br>Start netpulse.exe (it lives in the system tray).</div>
+<iframe id="app" title="NetPulse Map"></iframe>
+<script>
+/* Finds the local NetPulse server (8765, or the next free port) and shows it full screen.
+   Works as a Lively "web" wallpaper and a Wallpaper Engine "web" wallpaper. */
+(function () {
+  var params = new URLSearchParams(location.search);
+  var frame = document.getElementById('app');
+  var msg = document.getElementById('msg');
+  var base = null;
+  // A fresh token on every wallpaper start stops Lively/CEF from reusing an
+  // old cached copy of the live page (and therefore only the first 3 modes).
+  var bootToken = Date.now();
+
+  function url() {
+    if (!params.has('v')) params.set('v', String(bootToken));
+    return base + '/?' + params.toString();
+  }
+  function show() { frame.src = url(); frame.style.display = 'block'; msg.style.display = 'none'; }
+
+  function probe(port) {
+    var ctl = new AbortController();
+    var t = setTimeout(function () { ctl.abort(); }, 800);
+    return fetch('http://127.0.0.1:' + port + '/api/ping', { signal: ctl.signal })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { clearTimeout(t); return j && j.app === 'netpulse'; })
+      .catch(function () { clearTimeout(t); return false; });
+  }
+
+  async function find() {
+    for (;;) {
+      for (var p = 8765; p <= 8775; p++) {
+        if (await probe(p)) { base = 'http://127.0.0.1:' + p; show(); return; }
+      }
+      await new Promise(function (r) { setTimeout(r, 3000); });
+    }
+  }
+  find();
+
+  function setParam(k, v) {
+    params.set(k, v);
+    if (base) frame.src = url();
+  }
+
+  // Wallpaper Engine user properties (see project.json)
+  window.wallpaperPropertyListener = {
+    applyUserProperties: function (props) {
+      ['side', 'hud', 'brightness'].forEach(function (k) {
+        if (props[k] && props[k].value) setParam(k, props[k].value);
+      });
+    }
+  };
+
+  // Lively properties (see LivelyProperties.json); dropdowns arrive as an index
+  var LIVELY = {
+    side: ['left', 'right'],
+    hud: ['full', 'compact', 'off'],
+    brightness: ['normal', 'low', 'high']
+  };
+  window.livelyPropertyListener = function (name, val) {
+    if (LIVELY[name] && LIVELY[name][val]) setParam(name, LIVELY[name][val]);
+  };
+})();
+</script>
+</body>
+</html>

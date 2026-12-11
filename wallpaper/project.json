@@ -1,0 +1,25 @@
+{
+  "file": "index.html",
+  "title": "NetPulse Map",
+  "type": "web",
+  "description": "Live network connections on a dark-green world map. Real-time speed and a live country list (up to 10, with city and app) sit at the top left, with animated packets flowing in both directions. Requires netpulse.exe to be running in the system tray.",
+  "tags": ["Utility", "Abstract"],
+  "contentrating": "Everyone",
+  "visibility": "private",
+  "general": {
+    "properties": {
+      "side": {
+        "index": 0, "order": 0, "text": "Overlay side", "type": "combo", "value": "left",
+        "options": [ { "label": "Left", "value": "left" }, { "label": "Right", "value": "right" } ]
+      },
+      "hud": {
+        "index": 1, "order": 1, "text": "Overlay", "type": "combo", "value": "full",
+        "options": [ { "label": "Full", "value": "full" }, { "label": "Compact", "value": "compact" }, { "label": "Off", "value": "off" } ]
+      },
+      "brightness": {
+        "index": 2, "order": 2, "text": "Brightness", "type": "combo", "value": "normal",
+        "options": [ { "label": "Normal", "value": "normal" }, { "label": "Low", "value": "low" }, { "label": "High", "value": "high" } ]
+      }
+    }
+  }
+}

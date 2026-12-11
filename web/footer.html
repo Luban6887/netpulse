@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetPulse - Bottom Text</title>
+<style>
+  :root { --ocean:#020B06; --text:#A7F3D0; --muted:#6EE7B7; --down:#4ADE80; --line:rgba(34,197,94,.24); }
+  * { box-sizing:border-box; }
+  html, body {
+    margin:0; height:100%; background:var(--ocean); color:var(--text);
+    font-family:ui-monospace,"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+    display:grid; place-items:center;
+  }
+  #card {
+    width:min(420px, calc(100vw - 32px));
+    padding:22px;
+    background:rgba(3,15,9,.85);
+    border:1px solid var(--line);
+    border-radius:10px;
+    box-shadow:0 8px 32px rgba(0,0,0,.5);
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+  }
+  h1 {
+    margin:0 0 4px; font-size:11px; font-weight:600; letter-spacing:.18em; color:var(--muted);
+  }
+  p { margin:0 0 18px; font-size:10px; letter-spacing:.06em; color:var(--muted); opacity:.6; }
+  label { display:block; margin-bottom:7px; font-size:9px; letter-spacing:.16em; opacity:.75; }
+  input {
+    width:100%; padding:10px 12px; border-radius:6px; outline:none;
+    background:rgba(2,11,6,.9); border:1px solid var(--line); color:var(--text);
+    font:inherit; font-size:14px; letter-spacing:.08em; text-transform:uppercase;
+  }
+  input:focus { border-color:rgba(34,197,94,.65); box-shadow:0 0 0 2px rgba(34,197,94,.12); }
+  .row { display:flex; gap:8px; margin-top:14px; }
+  button {
+    flex:1; padding:9px 10px; border-radius:6px; cursor:pointer; font:inherit;
+    font-size:10px; font-weight:600; letter-spacing:.14em;
+    color:var(--text); background:rgba(34,197,94,.16); border:1px solid rgba(34,197,94,.4);
+    transition:background .15s ease, box-shadow .15s ease;
+  }
+  button:hover { background:rgba(34,197,94,.28); box-shadow:0 0 12px rgba(34,197,94,.18); }
+  button.ghost { flex:0 0 88px; background:transparent; border-color:rgba(34,197,94,.22); color:var(--muted); }
+  button.ghost:hover { background:rgba(34,197,94,.1); }
+  #status { min-height:13px; margin-top:12px; font-size:9.5px; letter-spacing:.12em; color:var(--down); opacity:0; }
+  #status.on { opacity:.85; }
+</style>
+</head>
+<body>
+<div id="card">
+  <h1>BOTTOM TEXT</h1>
+  <p>Shown at the bottom center of the wallpaper.</p>
+  <label for="txt">TEXT (EMPTY = HIDDEN)</label>
+  <input id="txt" maxlength="120" spellcheck="false" autocomplete="off" placeholder="LUBAN MAHFUZ">
+  <div class="row">
+    <button id="save">SAVE</button>
+    <button id="clear" class="ghost">CLEAR</button>
+  </div>
+  <div id="status"></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var input = document.getElementById('txt');
+  var status = document.getElementById('status');
+
+  function say(msg) {
+    status.textContent = msg;
+    status.classList.add('on');
+  }
+  function post(text) {
+    fetch('/api/footer', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: text })
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { input.value = j.text || ''; say('SAVED'); })
+    .catch(function () { say('FAILED - IS NETPULSE RUNNING?'); });
+  }
+
+  fetch('/api/footer').then(function (r) { return r.json(); })
+    .then(function (j) { input.value = j.text || ''; })
+    .catch(function () { say('OFFLINE'); });
+
+  document.getElementById('save').addEventListener('click', function () { post(input.value); });
+  document.getElementById('clear').addEventListener('click', function () { input.value = ''; post(''); });
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') post(input.value); });
+})();
+</script>
+</body>
+</html>

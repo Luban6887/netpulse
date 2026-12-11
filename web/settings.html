@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetPulse - Control Center</title>
+<style>
+  :root {
+    --bg:#050b08; --side:#07110c; --panel:#0c1a13; --panel-2:#102317;
+    --line:rgba(132,204,22,.18); --line-hot:rgba(132,204,22,.55);
+    --text:#f3fff6; --muted:#c3d9c9; --dim:#9bb4a2;
+    --accent:#a3e635; --accent-2:#22d3ee; --down:#a3e635; --up:#34d399;
+    --danger:#fb7185; --warn:#fbbf24;
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; min-height:100%; background:var(--bg); color:var(--text); }
+  body {
+    font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+    font-size:15px; line-height:1.55; -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    background:
+      radial-gradient(900px 420px at 82% -10%, rgba(34,211,238,.10), transparent 60%),
+      radial-gradient(700px 420px at 12% 0%, rgba(132,204,22,.12), transparent 65%),
+      var(--bg);
+  }
+  button,input,select { font:inherit; }
+  button { cursor:pointer; }
+  .shell { display:grid; grid-template-columns:238px minmax(0,1fr); min-height:100vh; }
+
+  /* ---------- sidebar ---------- */
+  .sidebar {
+    position:sticky; top:0; height:100vh; padding:22px 16px;
+    background:linear-gradient(180deg,rgba(7,17,12,.98),rgba(4,9,7,.98));
+    border-right:1px solid var(--line); display:flex; flex-direction:column; gap:22px;
+  }
+  .brand { display:flex; align-items:center; gap:11px; padding:0 6px; }
+  .logo {
+    width:36px; height:36px; border-radius:10px; display:grid; place-items:center;
+    background:linear-gradient(145deg,rgba(163,230,53,.24),rgba(34,211,238,.12));
+    border:1px solid var(--line-hot); color:var(--accent); font:800 17px/1 ui-monospace,Consolas,monospace;
+    box-shadow:0 0 22px rgba(132,204,22,.12);
+  }
+  .brand strong { display:block; font-size:14px; letter-spacing:.14em; }
+  .brand small { display:block; margin-top:2px; font-size:11px; letter-spacing:.18em; color:var(--dim); }
+  .nav { display:flex; flex-direction:column; gap:4px; }
+  .nav-label { padding:0 10px 6px; font-size:11px; letter-spacing:.16em; color:var(--dim); }
+  .nav-item {
+    width:100%; display:flex; align-items:center; gap:10px; padding:10px 11px;
+    border:1px solid transparent; border-radius:8px; background:transparent; color:var(--muted);
+    text-align:left; font-size:13px; letter-spacing:.05em; transition:.14s ease;
+  }
+  .nav-item .ico { width:18px; text-align:center; color:var(--dim); }
+  .nav-item:hover { color:var(--text); background:rgba(132,204,22,.07); }
+  .nav-item.active {
+    color:#f4ffe8; background:linear-gradient(90deg,rgba(132,204,22,.18),rgba(132,204,22,.06));
+    border-color:var(--line); box-shadow:inset 3px 0 0 var(--accent);
+  }
+  .nav-item.active .ico { color:var(--accent); }
+  .side-foot { margin-top:auto; padding:12px; border:1px solid var(--line); border-radius:9px; background:rgba(2,8,5,.5); }
+  .side-foot .side-row { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11px; color:var(--dim); letter-spacing:.08em; }
+  .side-foot code { display:block; margin-top:8px; color:var(--accent-2); font:12px/1.45 ui-monospace,Consolas,monospace; word-break:break-all; }
+
+  /* ---------- main ---------- */
+  .main { min-width:0; padding:26px clamp(18px,3vw,42px) 56px; }
+  .topbar { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; margin-bottom:20px; }
+  h1 { margin:0; font-size:26px; font-weight:650; letter-spacing:-.02em; }
+  .topbar p { margin:5px 0 0; color:var(--muted); font-size:13px; letter-spacing:.02em; }
+  .top-actions { display:flex; align-items:center; gap:9px; flex-wrap:wrap; justify-content:flex-end; }
+  .pill { padding:7px 11px; border:1px solid var(--line); border-radius:999px; font:12px ui-monospace,Consolas,monospace; letter-spacing:.1em; color:var(--dim); }
+  .pill.on { color:var(--down); border-color:var(--line-hot); background:rgba(132,204,22,.08); }
+  .pill.off { color:var(--danger); border-color:rgba(251,113,133,.4); background:rgba(251,113,133,.07); }
+  #status { min-height:0; margin-bottom:0; font:12px ui-monospace,Consolas,monospace; letter-spacing:.1em; color:var(--down); opacity:0; transition:.15s ease; }
+  #status.on { min-height:18px; opacity:1; margin-bottom:12px; }
+  #status.bad { color:var(--danger); }
+
+  .section { display:none; }
+  .section.active { display:block; animation:fade .18s ease; }
+  @keyframes fade { from { opacity:.4; transform:translateY(3px); } to { opacity:1; transform:none; } }
+  .section-head { display:flex; align-items:flex-end; justify-content:space-between; gap:14px; margin:4px 0 14px; }
+  .section-head h2 { margin:0; font-size:15px; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+  .section-head p { margin:4px 0 0; color:var(--dim); font-size:13px; }
+
+  .card {
+    background:linear-gradient(180deg,rgba(16,35,23,.88),rgba(9,20,14,.94));
+    border:1px solid var(--line); border-radius:12px; padding:17px;
+    box-shadow:0 12px 30px rgba(0,0,0,.22);
+  }
+  .card + .card { margin-top:14px; }
+  .card-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:13px; }
+  .card-head h3 { margin:0; font-size:13px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .hint { font-size:12px; color:var(--dim); text-align:right; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:900px) { .cols { grid-template-columns:1fr; } }
+
+  .btn {
+    border:1px solid var(--line); border-radius:7px; padding:8px 12px;
+    background:rgba(132,204,22,.1); color:var(--text); font-size:12px; letter-spacing:.08em;
+  }
+  .btn:hover { border-color:var(--line-hot); background:rgba(132,204,22,.18); }
+  .btn.primary { background:rgba(132,204,22,.2); border-color:var(--line-hot); color:#f4ffe8; }
+  .btn.ghost { background:transparent; color:var(--muted); }
+  .btn.danger { background:rgba(251,113,133,.09); border-color:rgba(251,113,133,.32); color:#ffd6dd; }
+  .btn.small { padding:5px 8px; font-size:11px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; }
+
+  /* ---------- mode thumbnails ---------- */
+  .mode-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(216px,1fr)); gap:13px; }
+  .mode-card {
+    position:relative; display:block; width:100%; padding:9px; text-align:left;
+    background:rgba(10,22,15,.9); border:1px solid var(--line); border-radius:11px; color:var(--text);
+    transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease;
+  }
+  .mode-card:hover { transform:translateY(-2px); border-color:var(--line-hot); box-shadow:0 10px 24px rgba(0,0,0,.32); }
+  .mode-card.active { border-color:var(--accent); box-shadow:0 0 0 1px rgba(163,230,53,.35),0 10px 28px rgba(132,204,22,.12); }
+  .thumb {
+    display:block; width:100%; height:120px; border-radius:7px; overflow:hidden;
+    background:#020805; border:1px solid rgba(255,255,255,.05);
+  }
+  .mode-meta { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; padding:9px 3px 2px; }
+  .mode-name { font-size:13px; font-weight:650; letter-spacing:.01em; }
+  .mode-desc { margin-top:3px; font-size:11px; color:var(--dim); line-height:1.4; }
+  .mode-tag {
+    flex:0 0 auto; padding:3px 6px; border-radius:5px; font:10px ui-monospace,Consolas,monospace;
+    letter-spacing:.12em; color:var(--dim); border:1px solid var(--line);
+  }
+  .mode-card.active .mode-tag { color:#0b1408; background:var(--accent); border-color:var(--accent); }
+
+  /* ---------- toggles + chips ---------- */
+  .toggle { display:flex; align-items:center; gap:12px; padding:10px 0; cursor:pointer; }
+  .toggle + .toggle { border-top:1px solid rgba(132,204,22,.1); }
+  .toggle input { position:absolute; opacity:0; width:0; height:0; }
+  .track { flex:0 0 36px; height:20px; border-radius:999px; background:rgba(255,255,255,.06); border:1px solid var(--line); position:relative; transition:.15s ease; }
+  .track::after { content:""; position:absolute; width:14px; height:14px; left:2px; top:2px; border-radius:50%; background:var(--dim); transition:.15s ease; }
+  .toggle input:checked + .track { background:rgba(132,204,22,.24); border-color:var(--line-hot); }
+  .toggle input:checked + .track::after { transform:translateX(16px); background:var(--accent); }
+  .toggle input:focus-visible + .track { outline:2px solid var(--line-hot); outline-offset:2px; }
+  .toggle .label { flex:1; font-size:13px; }
+  .toggle small { display:block; margin-top:2px; color:var(--dim); font-size:11px; }
+  .chips { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .chip {
+    padding:8px 9px; border:1px solid var(--line); border-radius:7px; background:rgba(132,204,22,.06);
+    color:var(--muted); font-size:12px; letter-spacing:.04em; text-align:center;
+  }
+  .chip:hover { border-color:var(--line-hot); }
+  .chip.active { background:rgba(132,204,22,.2); border-color:var(--line-hot); color:#f4ffe8; }
+
+  /* ---------- app filter ---------- */
+  .filter-summary { display:flex; gap:18px; flex-wrap:wrap; margin-bottom:14px; }
+  .metric { min-width:118px; padding:11px 13px; border:1px solid var(--line); border-radius:9px; background:rgba(4,12,8,.55); }
+  .metric b { display:block; font:600 21px/1.2 ui-monospace,Consolas,monospace; color:var(--accent); }
+  .metric span { font-size:11px; letter-spacing:.1em; color:var(--dim); }
+  .category-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:12px; }
+  .cat-card { border:1px solid var(--line); border-radius:11px; background:rgba(10,22,15,.86); overflow:hidden; }
+  .cat-card.disabled { opacity:.62; }
+  .cat-head { display:flex; align-items:center; gap:11px; padding:13px; }
+  .cat-icon {
+    width:32px; height:32px; border-radius:8px; display:grid; place-items:center; flex:0 0 auto;
+    border:1px solid var(--line); background:rgba(132,204,22,.09); color:var(--accent); font:700 14px ui-monospace,Consolas,monospace;
+  }
+  .cat-copy { flex:1; min-width:0; }
+  .cat-title { font-size:13px; font-weight:650; letter-spacing:.03em; text-transform:uppercase; }
+  .cat-sub { margin-top:3px; font-size:11px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cat-actions { display:flex; align-items:center; gap:8px; }
+  .mini-switch { position:relative; width:32px; height:18px; flex:0 0 auto; }
+  .mini-switch input { position:absolute; opacity:0; width:0; height:0; }
+  .mini-switch i { position:absolute; inset:0; border-radius:999px; border:1px solid var(--line); background:rgba(255,255,255,.06); transition:.15s ease; }
+  .mini-switch i::after { content:""; position:absolute; width:12px; height:12px; left:2px; top:2px; border-radius:50%; background:var(--dim); transition:.15s ease; }
+  .mini-switch input:checked + i { background:rgba(132,204,22,.24); border-color:var(--line-hot); }
+  .mini-switch input:checked + i::after { transform:translateX(14px); background:var(--accent); }
+  .cat-body { display:none; padding:0 13px 13px; border-top:1px solid rgba(132,204,22,.1); }
+  .cat-card.expanded .cat-body { display:block; }
+  .cat-body h4 { margin:12px 0 7px; font-size:11px; letter-spacing:.12em; color:var(--dim); text-transform:uppercase; }
+  .app-line { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 8px; border-radius:6px; background:rgba(3,10,6,.55); margin-bottom:5px; font-size:12px; }
+  .app-line .who { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .app-line .rule { font:10px ui-monospace,Consolas,monospace; color:var(--dim); }
+  .app-line.hidden-app .who { text-decoration:line-through; color:var(--dim); }
+  .rule-form { display:flex; gap:6px; margin-top:8px; align-items:center; }
+  .rule-form input[type=text] { flex:1; min-width:0; }
+  .bm-line { display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:6px; background:rgba(3,10,6,.55); margin-bottom:6px; font-size:12px; }
+  .bm-line .bm-label { flex:0 0 120px; font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bm-line .bm-url { flex:1; min-width:0; font:10px ui-monospace,Consolas,monospace; color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mini-check { display:flex; align-items:center; gap:6px; white-space:nowrap; font-size:11px; color:var(--muted); }
+  .mini-check input { width:auto; min-width:0; }
+  input[type=text],select {
+    width:100%; padding:8px 10px; border-radius:7px; border:1px solid var(--line);
+    background:rgba(2,9,5,.85); color:var(--text); outline:none; font-size:13px;
+  }
+  input[type=text]:focus,select:focus { border-color:var(--line-hot); box-shadow:0 0 0 2px rgba(132,204,22,.09); }
+  .empty-line { padding:8px; color:var(--dim); font-size:12px; font-style:italic; }
+  .running-list {
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(268px,1fr)); gap:6px;
+    max-height:268px; overflow:auto; margin-top:10px; padding-right:4px;
+  }
+  .run-line { display:flex; align-items:center; gap:7px; padding:6px 8px; border-radius:7px; background:rgba(3,10,6,.6); font-size:12px; }
+  .run-line .who { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .run-line .badge { font:10px ui-monospace,Consolas,monospace; color:var(--dim); border:1px solid var(--line); border-radius:4px; padding:2px 4px; }
+  .run-line select { width:auto; min-width:120px; padding:5px 7px; font-size:11px; }
+  .run-line.hidden-app .who { text-decoration:line-through; color:var(--dim); }
+  .note { margin:10px 0 0; font-size:12px; color:var(--dim); }
+  code.inline { font:12px ui-monospace,Consolas,monospace; color:var(--accent-2); }
+  .wallpaper-path { display:block; padding:10px; margin:8px 0 11px; border:1px solid var(--line); border-radius:7px; background:rgba(2,9,5,.85); color:var(--accent-2); font:12px ui-monospace,Consolas,monospace; word-break:break-all; }
+  footer { margin-top:24px; display:flex; justify-content:space-between; gap:12px; font:11px ui-monospace,Consolas,monospace; color:var(--dim); }
+
+  /* ---------- readable text sizes (NORMAL / LARGE / X-LARGE) ---------- */
+  html[data-text="large"] body { font-size:16px; }
+  html[data-text="large"] h1 { font-size:29px; }
+  html[data-text="large"] .topbar p,
+  html[data-text="large"] .section-head p { font-size:14px; }
+  html[data-text="large"] .section-head h2 { font-size:16px; }
+  html[data-text="large"] .card-head h3,
+  html[data-text="large"] .nav-item,
+  html[data-text="large"] .mode-name,
+  html[data-text="large"] .cat-title,
+  html[data-text="large"] .toggle .label { font-size:14px; }
+  html[data-text="large"] .hint,
+  html[data-text="large"] .mode-desc,
+  html[data-text="large"] .cat-sub,
+  html[data-text="large"] .app-line,
+  html[data-text="large"] .run-line,
+  html[data-text="large"] .note { font-size:12px; }
+  html[data-text="large"] .btn,
+  html[data-text="large"] .chip,
+  html[data-text="large"] input[type=text],
+  html[data-text="large"] select { font-size:13px; }
+  html[data-text="xlarge"] body { font-size:17px; }
+  html[data-text="xlarge"] h1 { font-size:32px; }
+  html[data-text="xlarge"] .topbar p,
+  html[data-text="xlarge"] .section-head p { font-size:15px; }
+  html[data-text="xlarge"] .section-head h2 { font-size:17px; }
+  html[data-text="xlarge"] .card-head h3,
+  html[data-text="xlarge"] .nav-item,
+  html[data-text="xlarge"] .mode-name,
+  html[data-text="xlarge"] .cat-title,
+  html[data-text="xlarge"] .toggle .label { font-size:15px; }
+  html[data-text="xlarge"] .hint,
+  html[data-text="xlarge"] .mode-desc,
+  html[data-text="xlarge"] .cat-sub,
+  html[data-text="xlarge"] .app-line,
+  html[data-text="xlarge"] .run-line,
+  html[data-text="xlarge"] .note { font-size:13px; }
+  html[data-text="xlarge"] .btn,
+  html[data-text="xlarge"] .chip,
+  html[data-text="xlarge"] input[type=text],
+  html[data-text="xlarge"] select { font-size:14px; }
+  html[data-text="xlarge"] .thumb { height:132px; }
+
+  @media (max-width:860px) {
+    .shell { grid-template-columns:1fr; }
+    .sidebar { position:static; height:auto; flex-direction:row; align-items:center; overflow:auto; gap:12px; padding:12px; }
+    .brand small,.nav-label,.side-foot { display:none; }
+    .nav { flex-direction:row; }
+    .nav-item { width:auto; white-space:nowrap; }
+    .main { padding:20px 14px 40px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">N</div>
+      <div><strong>NETPULSE</strong><small>MAP CONTROL</small></div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="nav-label">CONFIGURATION</div>
+      <button class="nav-item active" type="button" data-section="modes"><span class="ico">◈</span> VISUAL MODES</button>
+      <button class="nav-item" type="button" data-section="overlay"><span class="ico">▤</span> OVERLAY</button>
+      <button class="nav-item" type="button" data-section="bookmarks"><span class="ico">★</span> BOOKMARKS</button>
+      <button class="nav-item" type="button" data-section="appearance"><span class="ico">◐</span> APPEARANCE</button>
+      <button class="nav-item" type="button" data-section="filter"><span class="ico">⌘</span> APP FILTER</button>
+      <button class="nav-item" type="button" data-section="system"><span class="ico">⚙</span> SYSTEM</button>
+    </nav>
+    <div class="side-foot">
+      <div class="side-row"><span>LOCAL SERVER</span><span id="conn" class="pill">...</span></div>
+      <code id="serverUrl">--</code>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1>Control Center</h1>
+        <p>Changes are saved locally and applied to the wallpaper immediately.</p>
+      </div>
+      <div class="top-actions">
+        <span id="version" class="pill">--</span>
+        <button class="btn" id="textSize" type="button" title="Cycle dashboard text size">TEXT: NORMAL</button>
+        <button class="btn" id="openPreview" type="button">OPEN PREVIEW</button>
+        <button class="btn ghost" id="reload" type="button">RELOAD PAGE</button>
+      </div>
+    </header>
+    <div id="status" role="status" aria-live="polite"></div>
+
+    <section class="section active" id="section-modes">
+      <div class="section-head">
+        <div><h2>Visual Modes</h2><p>Pick a thumbnail to change the wallpaper. Each preview shows the actual layout.</p></div>
+        <span class="hint" id="activeModeLabel">--</span>
+      </div>
+      <div class="mode-grid" id="modeGrid"></div>
+    </section>
+
+    <section class="section" id="section-overlay">
+      <div class="section-head"><div><h2>Overlay</h2><p>Top-left HUD, bottom-left speed graph and bottom-center bookmarks.</p></div></div>
+      <div class="card">
+        <label class="toggle"><input id="showSpeed" type="checkbox"><span class="track"></span><span class="label">Show Speed Meter<small>Live download and upload rates</small></span></label>
+        <label class="toggle"><input id="showList" type="checkbox"><span class="track"></span><span class="label">Show Country / App List<small>Top destinations or internet apps</small></span></label>
+        <label class="toggle"><input id="showGrid" type="checkbox"><span class="track"></span><span class="label">Show Grid<small>Latitude and longitude lines in Map mode</small></span></label>
+        <label class="toggle"><input id="showBookmarks" type="checkbox"><span class="track"></span><span class="label">Show Bookmarks<small>Bottom-center shortcut bar</small></span></label>
+        <label class="toggle"><input id="showGraph" type="checkbox"><span class="track"></span><span class="label">Show Speed Graph<small>Rolling download/upload history at bottom-left</small></span></label>
+      </div>
+    </section>
+
+    <section class="section" id="section-bookmarks">
+      <div class="section-head">
+        <div><h2>Bookmarks</h2><p>Shortcuts shown at the bottom center of the wallpaper.</p></div>
+        <span class="hint" id="bookmarkCount">0 / 12</span>
+      </div>
+      <div class="card">
+        <div class="rule-form">
+          <input id="bookmarkLabel" type="text" maxlength="24" placeholder="Label (e.g. Gmail)" aria-label="Bookmark label">
+          <input id="bookmarkUrl" type="text" maxlength="2048" placeholder="https://example.com" aria-label="Bookmark URL">
+          <button class="btn" id="addBookmark" type="button">ADD</button>
+        </div>
+        <div id="bookmarkList" class="running-list" style="max-height:220px"></div>
+        <p class="note">Click a bookmark on the wallpaper to open it in your default browser. Maximum 12 links.</p>
+      </div>
+    </section>
+
+    <section class="section" id="section-appearance">
+      <div class="section-head"><div><h2>Appearance</h2><p>Palette and animated connection style.</p></div></div>
+      <div class="cols">
+        <div class="card"><div class="card-head"><h3>Theme</h3><span class="hint">Palette</span></div><div class="chips" id="themeChoices"></div></div>
+        <div class="card"><div class="card-head"><h3>Trace Effect</h3><span class="hint">Animation style</span></div><div class="chips" id="traceChoices"></div></div>
+      </div>
+    </section>
+
+    <section class="section" id="section-filter">
+      <div class="section-head">
+        <div><h2>App Filter</h2><p>Choose which application categories appear in app-based views. Open any category to add rules or hide an app.</p></div>
+        <button class="btn ghost" id="resetFilter" type="button">RESET RULES</button>
+      </div>
+      <div class="filter-summary" id="filterSummary"></div>
+      <div class="category-grid" id="categoryGrid"></div>
+      <div class="card" style="margin-top:14px">
+        <div class="card-head"><h3>Running Applications</h3><span class="hint" id="runningCount">--</span></div>
+        <div class="rule-form">
+          <input id="runningSearch" type="text" maxlength="80" spellcheck="false" autocomplete="off" placeholder="Search running processes">
+          <label class="mini-check"><input id="showHiddenRunning" type="checkbox"> SHOW HIDDEN</label>
+          <button class="btn" id="refreshRunning" type="button">REFRESH</button>
+        </div>
+        <div class="running-list" id="runningList"></div>
+        <p class="note">Pick a category to add a process to the filter. <b>Hide</b> removes it from every view.</p>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="card-head"><h3>Hidden Applications</h3><span class="hint">Hidden everywhere in NetPulse</span></div>
+        <div class="rule-form">
+          <input id="hiddenAppInput" type="text" maxlength="80" spellcheck="false" autocomplete="off" placeholder="process.exe">
+          <button class="btn primary" id="addHidden" type="button">HIDE APP</button>
+        </div>
+        <div id="hiddenList" style="margin-top:10px"></div>
+        <p class="note">Rules are stored in <code class="inline">settings.json</code> and shared with the wallpaper on the next telemetry frame.</p>
+      </div>
+    </section>
+
+    <section class="section" id="section-system">
+      <div class="section-head"><div><h2>System</h2><p>Startup, wallpaper location and maintenance.</p></div></div>
+      <div class="cols">
+        <div class="card">
+          <div class="card-head"><h3>Bottom Text</h3><span class="hint">Shown at the bottom center</span></div>
+          <input id="footerText" type="text" maxlength="120" spellcheck="false" autocomplete="off" placeholder="LUBAN MAHFUZ">
+          <div class="row" style="margin-top:10px">
+            <button class="btn primary" id="saveFooter" type="button">SAVE TEXT</button>
+            <button class="btn ghost" id="clearFooter" type="button">CLEAR</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Startup</h3><span class="hint">Runs quietly in the tray</span></div>
+          <label class="toggle"><input id="autostart" type="checkbox"><span class="track"></span><span class="label">Start at Login<small>Keeps the local server alive with the watchdog</small></span></label>
+          <p class="note">Turning this off removes the login entries. NetPulse can still be started from the tray shortcut.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Wallpaper</h3><span class="hint">Use Lively or another web wallpaper app</span></div>
+        <p class="note" style="margin-top:0">Set this local HTML file as a Web wallpaper:</p>
+        <code class="wallpaper-path" id="wallpaperPath">C:\lobo_exe\netpulse\wallpaper\index.html</code>
+        <div class="row"><button class="btn" id="copyWallpaper" type="button">COPY PATH</button></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Maintenance</h3><span class="hint">Safe to run any time</span></div>
+        <div class="row">
+          <button class="btn" id="clearGeo" type="button">CLEAR IP GEO-CACHE</button>
+          <button class="btn danger" id="reset" type="button">RESET DISPLAY SETTINGS</button>
+        </div>
+        <p class="note">Display settings live in <code class="inline">%APPDATA%\NetPulseMap\settings.json</code>. The wallpaper engine is external; NetPulse only serves the HTML locally.</p>
+      </div>
+    </section>
+
+    <footer><span>NetPulse Map</span><span id="footUrl">--</span></footer>
+  </main>
+</div>
+<script src="settings.js?v=20"></script>
+</body>
+</html>
